@@ -28,13 +28,34 @@ def get_config_path():
     return None
 
 
+def collapse_over_escaped(text: str) -> str:
+    """把「被重复转义」的文本折叠回单层。
+
+    例：文本里出现 \\n（反斜杠反斜杠n）时，说明上一层已经把它转义过一次，
+    再交给 json.dumps 就会变成三个反斜杠，于是每次保存翻一倍。
+    这里反复把双反斜杠压成单反斜杠，直到不再变化。
+    """
+    if not isinstance(text, str) or '\\\\' not in text:
+        return text
+
+    prev = None
+    cur = text
+    # 最多折叠 32 轮，防止任何异常输入导致死循环
+    for _ in range(32):
+        if prev == cur:
+            break
+        prev = cur
+        cur = cur.replace('\\\\', '\\')
+    return cur
+
+
 def dict_to_ts_string(data, indent=2):
     """安全地将字典转为 TypeScript 格式，自动处理多行字符串转义"""
     if isinstance(data, dict):
         lines = ["{"]
         for k, v in data.items():
             # 🌟 核心修复：无论是字典还是外层，全部使用 json.dumps 强制安全转义，彻底消灭 Unterminated string constant
-            val = json.dumps(v, ensure_ascii=False)
+            val = json.dumps(collapse_over_escaped(v) if isinstance(v, str) else v, ensure_ascii=False)
             lines.append(f"{' ' * (indent + 2)}{k}: {val},")
         lines.append(" " * indent + "}")
         return "\n".join(lines)
@@ -280,6 +301,16 @@ def update_site_config(payload: Dict[str, Any] = Body(...)):
             # ================= 原有的通用处理逻辑 =================
             # 🌟 核心修复：这里原本就支持将 bool 转换成 'true' 或 'false' 字符串写入，所以 POST 没问题！
             if isinstance(value, str):
+                # 🔒 防止「重复转义」把文件撑爆：
+                # 前端传来的文本可能已经带了一层转义（\\n），若再 json.dumps 一次就会变成 \\\\n，
+                # 每次保存翻一倍，最终能把 siteConfig.ts 撑到几十 MB。
+                value = collapse_over_escaped(value)
+
+                # 🔒 超长保护：任何单个字段超过 4000 字符都截断，避免再次撑爆仓库
+                if len(value) > 4000:
+                    print(f"  ⚠️ 字段 [{key}] 长度 {len(value)} 超过限制，已截断到 4000 字符")
+                    value = value[:4000]
+
                 val_str = json.dumps(value, ensure_ascii=False)
             elif isinstance(value, bool):
                 val_str = str(value).lower() # 👈 这里完美的把 bool 变成了 'true' / 'false'
