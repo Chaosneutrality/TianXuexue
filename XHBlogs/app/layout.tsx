@@ -1,6 +1,6 @@
 import 'katex/dist/katex.min.css';
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Noto_Serif_SC } from "next/font/google";
+
 import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import BackgroundEffects from "../components/BackgroundEffects";
@@ -21,15 +21,7 @@ import { AUTH_COOKIE, AUTH_TOKEN } from '../lib/auth';
 
 import MobileBackButton from '../components/MobileBackButton';
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-const notoSerif = Noto_Serif_SC({
-  subsets: ["latin"],
-  weight: ["400", "700", "900"],
-  variable: "--font-serif",
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: siteConfig.title,
@@ -46,7 +38,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   if (!authed) {
     return (
-      <html lang="zh-CN" className={`${geistSans.variable} ${geistMono.variable} ${notoSerif.variable} h-full antialiased`} style={{ backgroundColor: '#0b1220' }} suppressHydrationWarning>
+      <html lang="zh-CN" className="h-full antialiased" style={{ backgroundColor: '#0b1220' }} suppressHydrationWarning>
         <body className="w-screen overflow-x-hidden min-h-full flex flex-col relative bg-slate-950 font-serif">
           <LoginGate />
         </body>
@@ -55,7 +47,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   }
 
   return (
-    <html lang="zh-CN" className={`${geistSans.variable} ${geistMono.variable} ${notoSerif.variable} h-full antialiased`} style={{ backgroundColor: '#0b1220' }} suppressHydrationWarning>
+    <html lang="zh-CN" className="h-full antialiased" style={{ backgroundColor: '#0b1220' }} suppressHydrationWarning>
       <head>
         <link rel="preload" as="image" href="/bg/bg1.jpg" />
         <script
