@@ -114,9 +114,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // 🌟 第一步：只加载第一首，进站立刻能听到《生日快乐》
+      // 🌟 第一步：只加载「最后一首」（最新添加的歌），进站立刻播放它
+      const lastId = ids[ids.length - 1];
       try {
-        const first = await fetchBatch([ids[0]]);
+        const first = await fetchBatch([lastId]);
         if (!isMounted) return;
         if (first.length > 0) {
           setPlaylist(first);
@@ -131,12 +132,12 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // 🌟 第二步：4 秒后（页面已经稳定）再后台补齐其余歌曲
+      // 🌟 第二步：4 秒后（页面已经稳定）再后台补齐其余歌曲（除最后一首之外的全部）
       if (ids.length > 1) {
         setTimeout(async () => {
           if (!isMounted) return;
           try {
-            const rest = await fetchBatch(ids.slice(1));
+            const rest = await fetchBatch(ids.slice(0, -1));
             if (!isMounted) return;
             if (rest.length > 0) setPlaylist(prev => [...prev, ...rest]);
           } catch (error) {
